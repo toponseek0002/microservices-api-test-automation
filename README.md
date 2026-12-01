@@ -1,5 +1,7 @@
 # API and Microservices Test Automation with Database Validation
 
+[![API and database validation](https://github.com/toponseek0002/microservices-api-test-automation/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/toponseek0002/microservices-api-test-automation/actions/workflows/verify.yml)
+
 A Spring Boot demo that verifies order and inventory behavior with Postman/Newman and queries each service's PostgreSQL database directly to check what was persisted. The demo uses synthetic inventory and order data.
 
 ## What the suite covers
@@ -78,5 +80,7 @@ The [GitHub Actions workflow](.github/workflows/verify.yml) runs the Bash verifi
 Each service commits its own transaction. If inventory commits and the order transaction fails, replaying the same UUID can recover the reservation decision. This suite covers sequential requests and persisted state. Automatic reconciliation, injected failures and concurrency are outside its coverage.
 
 ## Verification status
+
+![Local Docker Desktop run showing 47 Newman assertions with zero failures and passing SQL checks for Orders and Inventory](docs/test-results.png)
 
 See [verification results](VERIFICATION.md) for the measured outcomes and the status of the GitHub-hosted workflow.
