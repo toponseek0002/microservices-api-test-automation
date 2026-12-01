@@ -1,16 +1,20 @@
-# Verification status
+# Verification results
 
-Integration status: NOT RUN in the authoring environment. No Docker, Maven, PostgreSQL or Newman available; network dependency resolution failed.
+## Fact
 
-Next: run `scripts/verify.ps1` on a disposable Windows Docker environment or run the included GitHub Actions workflow. Save the actual JSON/JUnit reports and SQL outputs, record Git HEAD, and inspect failures rather than replacing or weakening assertions. Use only the verified counts and evidence in the public case study.
+On 2026-12-01, `scripts/verify.ps1` passed on Windows Docker Desktop with Linux containers and a fresh PostgreSQL volume. Docker Engine was 29.8.0 and Docker Compose was v5.5.1.
 
-## Checks actually completed in authoring environment
+| Check | Observed result |
+|---|---|
+| Newman 6.2.1 | 15 requests and 47 assertions, with zero failures |
+| JUnit export | 47 test cases across 15 suites, with zero failures, errors or skips |
+| Orders SQL | One `CONFIRMED` order for 3 units and one `REJECTED` order for 9 units |
+| Inventory SQL | One `RESERVED` reservation for 3 units and one `REJECTED` reservation for 9 units. `DEMO-001` had 7 units remaining |
+| Invalid request | The invalid UUID was absent from both databases |
+| GitHub Actions configuration | `actionlint` 1.7.12 reported zero errors |
 
-- Java 21: compiled `OrderPolicy.java` and `OrderPolicyCheck.java` with `javac`; executed the check program: PASS, 6 assertions.
-- XML: all three Maven POMs parsed.
-- JSON: Postman collection and both environments parsed; 15 distinct requests and 47 planned assertions.
-- JavaScript: all 15 Postman test scripts passed Node.js syntax checking. Postman runtime semantics have not been exercised.
-- YAML: Compose and CI workflow parsed; shell script passed `bash -n`. Docker Compose validation and PowerShell execution have not been performed.
-- SQL: checked fixture ID alignment with the collection; SQL was not executed or validated by PostgreSQL.
+The initial PowerShell run passed the API assertions and SQL checks but omitted the Newman report files. Quoting the reporter list as one PowerShell argument restored both exports. Both verification scripts now require nonempty Newman reports before returning success.
 
-These checks do not establish that the full Spring Boot application builds or that integration tests pass.
+## Unknown
+
+The workflow's execution on a GitHub-hosted runner, including the artifact upload, has yet to be verified. See [README](README.md) for the suite's coverage and reproduction commands.
