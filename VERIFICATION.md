@@ -15,6 +15,6 @@ On 2026-12-01, `scripts/verify.ps1` passed on Windows Docker Desktop with Linux 
 
 The initial PowerShell run passed the API assertions and SQL checks but omitted the Newman report files. Quoting the reporter list as one PowerShell argument restored both exports. Both verification scripts now require nonempty Newman reports before returning success.
 
-## Unknown
+## GitHub-hosted runs
 
-The workflow's execution on a GitHub-hosted runner, including the artifact upload, has yet to be verified. See [README](README.md) for the suite's coverage and reproduction commands.
+The [GitHub Actions run history](https://github.com/toponseek0002/microservices-api-test-automation/actions/workflows/verify.yml?query=branch%3Amain) shows the result for each commit on `main`. Open a run to find its `api-database-validation` artifact. See [README](README.md) for suite coverage and reproduction commands.
