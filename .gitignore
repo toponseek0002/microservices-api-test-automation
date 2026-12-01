@@ -1,0 +1,7 @@
+**/target/
+reports/*
+!reports/.gitkeep
+.env
+*.iml
+.idea/
+.DS_Store

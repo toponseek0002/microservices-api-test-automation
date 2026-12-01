@@ -1,0 +1,407 @@
+{
+  "info": {
+    "name": "Order and inventory - API regression",
+    "description": "Synthetic fixture. Run against a freshly initialized demo. Direct SQL checks run separately.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 - Verify clean fixture",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{inventoryBaseUrl}}/stock/DEMO-001"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Correct remaining stock\", () => { pm.expect(body.available).to.eql(10); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Place order",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{ordersBaseUrl}}/orders/00000000-0000-4000-8000-000000000001",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"sku\": \"DEMO-001\", \"quantity\": 3}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Order correlation\", () => { pm.expect(body.orderId).to.eql(\"00000000-0000-4000-8000-000000000001\"); });",
+              "pm.test(\"Expected SKU\", () => { pm.expect(body.sku).to.eql(\"DEMO-001\"); });",
+              "pm.test(\"Expected quantity\", () => { pm.expect(body.quantity).to.eql(3); });",
+              "pm.test(\"Business decision\", () => { pm.expect(body.status).to.eql(\"CONFIRMED\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Read persisted order through API",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{ordersBaseUrl}}/orders/00000000-0000-4000-8000-000000000001"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Order correlation\", () => { pm.expect(body.orderId).to.eql(\"00000000-0000-4000-8000-000000000001\"); });",
+              "pm.test(\"Expected SKU\", () => { pm.expect(body.sku).to.eql(\"DEMO-001\"); });",
+              "pm.test(\"Expected quantity\", () => { pm.expect(body.quantity).to.eql(3); });",
+              "pm.test(\"Business decision\", () => { pm.expect(body.status).to.eql(\"CONFIRMED\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Read matching inventory reservation",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{inventoryBaseUrl}}/reservations/00000000-0000-4000-8000-000000000001"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Order correlation\", () => { pm.expect(body.orderId).to.eql(\"00000000-0000-4000-8000-000000000001\"); });",
+              "pm.test(\"Expected SKU\", () => { pm.expect(body.sku).to.eql(\"DEMO-001\"); });",
+              "pm.test(\"Expected quantity\", () => { pm.expect(body.quantity).to.eql(3); });",
+              "pm.test(\"Business decision\", () => { pm.expect(body.status).to.eql(\"RESERVED\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - Stock deducted exactly once",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{inventoryBaseUrl}}/stock/DEMO-001"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Correct remaining stock\", () => { pm.expect(body.available).to.eql(7); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - Replay same order ID",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{ordersBaseUrl}}/orders/00000000-0000-4000-8000-000000000001",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"sku\": \"DEMO-001\", \"quantity\": 3}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Order correlation\", () => { pm.expect(body.orderId).to.eql(\"00000000-0000-4000-8000-000000000001\"); });",
+              "pm.test(\"Expected SKU\", () => { pm.expect(body.sku).to.eql(\"DEMO-001\"); });",
+              "pm.test(\"Expected quantity\", () => { pm.expect(body.quantity).to.eql(3); });",
+              "pm.test(\"Business decision\", () => { pm.expect(body.status).to.eql(\"CONFIRMED\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 - Replay did not deduct again",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{inventoryBaseUrl}}/stock/DEMO-001"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Correct remaining stock\", () => { pm.expect(body.available).to.eql(7); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 - Reject conflicting payload for same ID",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{ordersBaseUrl}}/orders/00000000-0000-4000-8000-000000000001",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"sku\": \"DEMO-001\", \"quantity\": 4}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 - Reject invalid quantity",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{ordersBaseUrl}}/orders/00000000-0000-4000-8000-000000000003",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"sku\": \"DEMO-001\", \"quantity\": 0}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 - Insufficient inventory",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{ordersBaseUrl}}/orders/00000000-0000-4000-8000-000000000002",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"sku\": \"DEMO-001\", \"quantity\": 9}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Order correlation\", () => { pm.expect(body.orderId).to.eql(\"00000000-0000-4000-8000-000000000002\"); });",
+              "pm.test(\"Expected SKU\", () => { pm.expect(body.sku).to.eql(\"DEMO-001\"); });",
+              "pm.test(\"Expected quantity\", () => { pm.expect(body.quantity).to.eql(9); });",
+              "pm.test(\"Business decision\", () => { pm.expect(body.status).to.eql(\"REJECTED\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 - Persisted rejected order",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{ordersBaseUrl}}/orders/00000000-0000-4000-8000-000000000002"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Order correlation\", () => { pm.expect(body.orderId).to.eql(\"00000000-0000-4000-8000-000000000002\"); });",
+              "pm.test(\"Expected SKU\", () => { pm.expect(body.sku).to.eql(\"DEMO-001\"); });",
+              "pm.test(\"Expected quantity\", () => { pm.expect(body.quantity).to.eql(9); });",
+              "pm.test(\"Business decision\", () => { pm.expect(body.status).to.eql(\"REJECTED\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 - Matching rejected reservation",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{inventoryBaseUrl}}/reservations/00000000-0000-4000-8000-000000000002"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Order correlation\", () => { pm.expect(body.orderId).to.eql(\"00000000-0000-4000-8000-000000000002\"); });",
+              "pm.test(\"Expected SKU\", () => { pm.expect(body.sku).to.eql(\"DEMO-001\"); });",
+              "pm.test(\"Expected quantity\", () => { pm.expect(body.quantity).to.eql(9); });",
+              "pm.test(\"Business decision\", () => { pm.expect(body.status).to.eql(\"REJECTED\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 - Failed requests did not reduce stock",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{inventoryBaseUrl}}/stock/DEMO-001"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test(\"Correct remaining stock\", () => { pm.expect(body.available).to.eql(7); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 - Invalid order never persisted",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{ordersBaseUrl}}/orders/00000000-0000-4000-8000-000000000003"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 - Invalid reservation never persisted",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{inventoryBaseUrl}}/reservations/00000000-0000-4000-8000-000000000003"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

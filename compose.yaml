@@ -1,0 +1,55 @@
+name: api-validation-demo
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: demo
+      POSTGRES_PASSWORD: demo-local-only
+      POSTGRES_DB: postgres
+    volumes:
+      - demo-data:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+      - ./db/checks:/checks:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U demo -d orders && pg_isready -h 127.0.0.1 -U demo -d inventory"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  inventory:
+    build:
+      context: .
+      args: { SERVICE: inventory }
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/inventory
+    ports: ["127.0.0.1:8081:8080"]
+    depends_on:
+      db: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health >/dev/null"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  orders:
+    build:
+      context: .
+      args: { SERVICE: orders }
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/orders
+      INVENTORY_URL: http://inventory:8080
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      db: { condition: service_healthy }
+      inventory: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health >/dev/null"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  newman:
+    profiles: ["test"]
+    build: { context: ./tests }
+    volumes:
+      - ./postman:/tests/postman:ro
+      - ./reports:/tests/reports
+volumes:
+  demo-data:
